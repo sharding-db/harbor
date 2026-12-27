@@ -25,6 +25,15 @@ git clone -b $VERSION https://github.com/distribution/distribution.git $TEMP
 # add patch redis
 cd $TEMP
 git apply $cur/redis.patch
+
+# Use the same S3 driver and IRSA-capable SDK as registryctl. Replace whole
+# dependency trees so the old SDK cannot leave incompatible source files.
+harbor_vendor="$cur/../../../src/vendor/github.com"
+for dep in aws/aws-sdk-go jmespath/go-jmespath; do
+    mv "vendor/github.com/$dep" ".original-${dep##*/}"
+    cp -R "$harbor_vendor/$dep" "vendor/github.com/$dep"
+done
+cp "$harbor_vendor/docker/distribution/registry/storage/driver/s3-aws/s3.go" registry/storage/driver/s3-aws/s3.go
 cd $cur
 
 echo 'build the registry binary ...'
